@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Family Dots &amp; Boxes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#222;--mute:#777;--line:#d9d4c7;--accent:#2d6cdf;
+--p0:#e5484d;--p1:#2d6cdf;--p2:#2f9e5b;--p3:#d9890b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181b;--card:#222428;--ink:#eee;--mute:#999;--line:#3a3d44;--accent:#6c9cff;--p0:#ff6b70;--p1:#6c9cff;--p2:#4cc784;--p3:#f0a93a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17181b;--card:#222428;--ink:#eee;--mute:#999;--line:#3a3d44;--accent:#6c9cff;--p0:#ff6b70;--p1:#6c9cff;--p2:#4cc784;--p3:#f0a93a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0 12px}h2{font-size:15px;margin:22px 0 8px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.card small{color:var(--mute);display:block}
+button{font:inherit;border:0;border-radius:10px;padding:9px 14px;background:var(--accent);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+button:disabled{opacity:.5}
+input,select{font:inherit;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+.row{display:flex;gap:8px;margin:8px 0;align-items:center}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.scores{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.sc{flex:1;min-width:90px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card)}
+.sc.on{border-color:var(--accent)}
+.sc b{font-size:20px;display:block}
+svg{width:100%;height:auto;touch-action:manipulation;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.hit{fill:transparent;cursor:pointer}.hit:hover{fill:var(--hov,var(--accent));fill-opacity:.55}
+.banner{border-radius:14px;padding:12px 14px;margin:8px 0;color:#fff;font-weight:700;font-size:18px;text-align:center}
+.banner small{display:block;font-weight:500;font-size:13px;opacity:.9;margin-top:2px}
+.banner.mine{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,255,255,.0)}50%{transform:scale(1.02);box-shadow:0 0 18px 2px var(--glow,#fff)}}
+.sc.on{animation:glow 1.2s ease-in-out infinite;transform:translateY(-2px)}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 14px 2px var(--glow,var(--accent))}}
+.sc.win{border-color:#f5b301;background:linear-gradient(135deg,rgba(245,179,1,.25),transparent)}
+.last{animation:lastp 1s ease-in-out infinite}
+@keyframes lastp{0%,100%{opacity:.15}50%{opacity:.6}}
+.trophy{background:linear-gradient(135deg,#f5b301,#ff7a18);border-radius:16px;padding:18px 14px;margin:8px 0;color:#fff;text-align:center;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+.trophy .big{font-size:56px;line-height:1;animation:bounce 1.4s ease-in-out infinite}
+.trophy h2{color:#fff;font-size:24px;margin:6px 0;text-transform:none;letter-spacing:0}
+.trophy div.rk{font-size:15px;margin-top:4px}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes bounce{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-8px) rotate(6deg)}}
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;flex:none;vertical-align:middle;line-height:1}
+.av img{width:100%;height:100%;object-fit:cover}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:12px 0}
+.ptile{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:14px 8px;font-weight:600}
+.egrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+.eb{background:var(--card);border:2px solid var(--line);font-size:24px;padding:6px;border-radius:10px}
+.eb.sel{border-color:var(--accent)}
+canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.msg{padding:8px 0;color:var(--mute)}
+.wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<main id="app"><p class="msg">Loading…</p></main>
+<script>
+const COLORS=['var(--p0)','var(--p1)','var(--p2)','var(--p3)'];
+const $=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x==='on')for(const[ev,f]of Object.entries(v))e.addEventListener(ev,f);else if(x==='style')e.style.cssText=v;else e.setAttribute(x,v)}k.flat().forEach(c=>e.append(c))
+return e};
+const S=(t,a={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const[x,v]of Object.entries(a))e.setAttribute(x,v);return e};
+let choosing=null,db,me={id:null,name:''},games={},current=null,replayAt=null,gamesRef=null;
+const app=document.getElementById('app');
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+
+// ---- game logic: state is derived from the move log ----
+function simulate(g,upTo){
+  const n=g.size,h=Array(( n+1)*n).fill(-1),v=Array(n*(n+1)).fill(-1),b=Array(n*n).fill(-1);
+  const np=g.players.length,scores=Array(np).fill(0);let turn=0,last=null;
+  const log=g.log||[],end=upTo==null?log.length:upTo;
+  for(let i=0;i<end;i++){
+    const[t,ix,p]=log[i].split(':'),idx=+ix,pl=+p;
+    let got=0;
+    const chk=(r,c)=>{if(r<0||c<0||r>=n||c>=n)return;
+      if(h[r*n+c]>=0&&h[(r+1)*n+c]>=0&&v[r*(n+1)+c]>=0&&v[r*(n+1)+c+1]>=0&&b[r*n+c]<0){b[r*n+c]=pl;scores[pl]++;got++}};
+    if(t==='h'){h[idx]=pl;const r=Math.floor(idx/n),c=idx%n;chk(r-1,c);chk(r,c)}
+    else{v[idx]=pl;const r=Math.floor(idx/(n+1)),c=idx%(n+1);chk(r,c-1);chk(r,c)}
+    last=[t,idx];turn=got?pl:(pl+1)%np;
+  }
+  const done=b.every(x=>x>=0);
+  return{n,h,v,b,scores,turn,done,last,total:log.length};
+}
+const myIdx=g=>g.players.findIndex(p=>p.id===me.id);
+
+function moveUpdate(g,t,idx,pl){
+  const log=[...(g.log||[]),`${t}:${idx}:${pl}`];
+  const s2=simulate({...g,log});
+  const upd={log};
+  if(s2.done){const best=Math.max(...s2.scores);upd.done=true;upd.finishedAt=Date.now();upd.scores=s2.scores;upd.winners=s2.scores.map((x,i)=>x===best?i:-1).filter(i=>i>=0)}
+  return upd;
+}
+async function play(g,t,idx){
+  const s=simulate(g);if(!g.started||s.done||myIdx(g)!==s.turn)return;
+  await save(current,moveUpdate(g,t,idx,s.turn));
+}
+
+// ---- computer player ----
+function adjBoxes(n,t,idx){
+  if(t==='h'){const r=Math.floor(idx/n),c=idx%n;return[[r-1,c],[r,c]].filter(([a,b])=>a>=0&&a<n&&b>=0&&b<n)}
+  const r=Math.floor(idx/(n+1)),c=idx%(n+1);return[[r,c-1],[r,c]].filter(([a,b])=>a>=0&&a<n&&b>=0&&b<n);
+}
+function sides(n,h,v,r,c){return(h[r*n+c]>=0)+(h[(r+1)*n+c]>=0)+(v[r*(n+1)+c]>=0)+(v[r*(n+1)+c+1]>=0)}
+function pickMove(s,level){
+  const{n,h,v}=s,moves=[];
+  h.forEach((x,i)=>{if(x<0)moves.push(['h',i])});v.forEach((x,i)=>{if(x<0)moves.push(['v',i])});
+  const rnd=a=>a[Math.floor(Math.random()*a.length)];
+  if(level==='easy')return rnd(moves);
+  const takes=moves.filter(([t,i])=>adjBoxes(n,t,i).some(([r,c])=>sides(n,h,v,r,c)===3));
+  if(takes.length)return rnd(takes);
+  const safe=moves.filter(([t,i])=>adjBoxes(n,t,i).every(([r,c])=>sides(n,h,v,r,c)<2));
+  if(safe.length)return rnd(safe);
+  if(level!=='hard')return rnd(moves);
+  // hard: give away the fewest boxes
+  const cost=([t,i])=>{
+    const H=h.slice(),V=v.slice();(t==='h'?H:V)[i]=1;let got=0,more=true;
+    while(more){more=false;
+      for(let r=0;r<n&&!more;r++)for(let c=0;c<n&&!more;c++){
+        if(H[r*n+c]>=0&&H[(r+1)*n+c]>=0&&V[r*(n+1)+c]>=0&&V[r*(n+1)+c+1]>=0)continue;
+        if(sides(n,H,V,r,c)===3){got++;more=true;
+          if(H[r*n+c]<0)H[r*n+c]=1;else if(H[(r+1)*n+c]<0)H[(r+1)*n+c]=1;else if(V[r*(n+1)+c]<0)V[r*(n+1)+c]=1;else V[r*(n+1)+c+1]=1}}}
+    return got};
+  const costs=moves.map(m=>cost(m)),min=Math.min(...costs);
+  return rnd(moves.filter((m,k)=>costs[k]===min));
+}
+let cpuKey=null;
+async function cpuPlay(key){
+  const g=games[current];
+  if(!g||current+':'+(g.log||[]).length!==key)return;
+  const s=simulate(g);
+  if(s.done||!g.players[s.turn].cpu)return;
+  const [t,idx]=pickMove(s,g.difficulty||'normal');
+  const before=(g.log||[]).length;
+  await save(current,moveUpdate(g,t,idx,s.turn));
+  const g2=games[current];
+  if(g2&&(g2.log||[]).length===before)cpuKey=null; // failed (conflict): allow retry
+}
+
+// ---- profiles ----
+let profiles={},pvers={},pform=null,lastPTxt='',ready=false;
+const PRESETS=['🦁','🐼','🦊','🐯','🐸','🐵','🦄','🐙','🐶','🐱','🐰','🐻','🐨','🦉','🐧','🐢','🦋','🐬','🚀','⚽','🎮','🌟','🍕','🎨'];
+const BGS=['#fde2e4','#dbeafe','#dcfce7','#fef3c7','#ede9fe','#fce7f3','#ccfbf1','#ffedd5'];
+const pn=p=>p.cpu?p.name:((profiles[p.id]&&profiles[p.id].name)||p.name);
+const prof=p=>p.cpu?{id:'cpu',emoji:'🤖',name:p.name}:(profiles[p.id]||{id:p.id,emoji:'🙂',name:p.name});
+function bgFor(id){let h=0;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))>>>0;return BGS[h%BGS.length]}
+function avatar(pr,size=32){
+  const e=$('span',{class:'av',style:`width:${size}px;height:${size}px;font-size:${Math.round(size*.58)}px;background:${bgFor(pr.id||'x')}`});
+  if(pr.img)e.append($('img',{src:pr.img,alt:''}));else e.append(pr.emoji||'🙂');
+  return e;
+}
+const avStack=g=>$('span',{style:'display:flex;gap:3px;margin:4px 0'},...g.players.map(p=>avatar(prof(p),22)));
+const boxLabel=p=>{const pr=prof(p);return pr.img?pn(p)[0].toUpperCase():(pr.emoji||pn(p)[0].toUpperCase())};
+function shrink(file){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;
+  im.onload=()=>{const S=96,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),m=Math.min(im.width,im.height);
+    x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S);res(c.toDataURL('image/jpeg',0.8))};im.src=r.result};r.readAsDataURL(file)})}
+async function pullProfiles(){
+  try{
+    const r=await fetch('/api/profiles',{cache:'no-store'});const t=await r.text();
+    if(t===lastPTxt)return;lastPTxt=t;
+    const o=JSON.parse(t),m={};
+    for(const[k,x]of Object.entries(o)){m[k]={id:k,...x.data};pvers[k]=x.v}
+    profiles=m;if(profiles[me.id])me.name=profiles[me.id].name;
+    if(!ready||pform)return;
+    const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'))return;
+    render();
+  }catch(e){}
+}
+function selectProfile(id){me.id=id;me.name=profiles[id].name;ls('dab_profile',id);current=null;choosing=null;replayAt=null;ls('dab_cur','');render()}
+function editMe(){const p=profiles[me.id];pform={id:me.id,name:p.name,emoji:p.emoji||PRESETS[0],img:p.img||null,created:p.created};render()}
+async function putProfile(id,body){
+  for(let k=0;k<2;k++){
+    const r=await fetch('/api/profiles/'+id,{method:'PUT',headers:{'Content-Type':'application/json','X-Base-Version':String(pvers[id]||0)},body:JSON.stringify(body)});
+    if(r.ok)return true;
+    if(r.status!==409)return false;
+    lastPTxt='';await pullProfiles();
+  }
+  return false;
+}
+async function saveProfile(){
+  const f=pform,name=f.name.trim();
+  if(!name){alert('Please enter a name.');return}
+  const id=f.id||('u'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
+  const ok=await putProfile(id,{name:name.slice(0,16),emoji:f.emoji,img:f.img||null,created:f.created||Date.now()});
+  if(!ok){alert('Could not save the profile. Is the server running the latest start.ps1?');return}
+  lastPTxt='';await pullProfiles();
+  const isNew=!f.id;pform=null;
+  if(isNew)selectProfile(id);else{me.name=name;render()}
+}
+async function deleteProfile(){
+  const f=pform;if(!f.id||!confirm('Delete this profile? Past games will still show the name.'))return;
+  try{const r=await fetch('/api/profiles/'+f.id,{method:'DELETE'});if(!r.ok)throw 0}catch(e){alert('Could not delete. Restart the server with the latest start.ps1.');return}
+  if(me.id===f.id){me.id=null;ls('dab_profile','')}
+  pform=null;lastPTxt='';await pullProfiles();render();
+}
+function renderProfiles(){
+  const list=Object.values(profiles).sort((a,b)=>(a.created||0)-(b.created||0));
+  app.append($('h1',{},'Who’s playing?'),
+    list.length?$('div',{class:'pgrid'},...list.map(p=>$('button',{class:'ptile',on:{click:()=>selectProfile(p.id)}},avatar(p,64),$('span',{},p.name)))):$('p',{class:'msg'},'No profiles yet. Create the first one!'),
+    $('div',{class:'row'},$('button',{on:{click:()=>{pform={id:null,name:'',emoji:PRESETS[0],img:null};render()}}},'＋ New profile')));
+}
+function renderProfileForm(){
+  const f=pform;
+  const nameIn=$('input',{placeholder:'Your name',maxlength:'16',value:f.name});
+  nameIn.addEventListener('input',()=>{f.name=nameIn.value});
+  const file=$('input',{type:'file',accept:'image/*',style:'display:none'});
+  file.addEventListener('change',async()=>{const fl=file.files[0];if(!fl)return;
+    try{f.img=await shrink(fl)}catch(e){alert('Could not read that image.')}render()});
+  app.append($('h1',{},f.id?'Edit profile':'New profile'),
+    $('div',{style:'display:flex;justify-content:center;margin:10px 0'},avatar({id:f.id||'new',emoji:f.emoji,img:f.img},96)),
+    nameIn,
+    $('h2',{},'Picture'),
+    $('div',{class:'row'},$('button',{class:'ghost',on:{click:()=>file.click()}},'📷 Upload photo'),f.img?$('button',{class:'ghost',on:{click:()=>{f.img=null;render()}}},'Use an emoji instead'):'',file),
+    $('div',{class:'egrid'},...PRESETS.map(e=>$('button',{class:'eb'+(!f.img&&f.emoji===e?' sel':''),on:{click:()=>{f.emoji=e;f.img=null;render()}}},e))),
+    $('div',{class:'row',style:'margin-top:16px'},$('button',{on:{click:saveProfile}},'Save'),
+      $('button',{class:'ghost',on:{click:()=>{pform=null;render()}}},'Cancel'),
+      f.id?$('button',{class:'ghost',style:'color:var(--p0);margin-left:auto',on:{click:deleteProfile}},'Delete profile'):''));
+}
+
+// ---- views ----
+function render(){
+  app.replaceChildren();
+  if(pform)return renderProfileForm();
+  if(!profiles[me.id])return renderProfiles();
+  const g=current&&games[current];
+  if(g)return renderGame(g);
+  if(choosing&&games[choosing])return renderChoose({id:choosing,...games[choosing]});
+  renderLobby();
+}
+function open(id){choosing=null;current=id;replayAt=null;ls('dab_cur',id);render()}
+function renderLobby(){
+  const all=Object.entries(games).map(([id,g])=>({id,...g})).sort((a,b)=>(b.created||0)-(a.created||0));
+  const mine=all.filter(g=>!g.done&&myIdx(g)>=0);
+  const openG=all.filter(g=>!g.done&&myIdx(g)<0);
+  const hist=all.filter(g=>g.done);
+  const nameIn=$('input',{placeholder:'Game name',value:`${me.name}’s game`,maxlength:'30'});
+  const size=$('select',{},...[3,4,5,6].map(n=>$('option',{value:n,...(n===4?{selected:''}:{})},`${n}×${n} boxes`)));
+  const pcount=$('select',{},$('option',{value:1},'1 player vs Computer'),...[2,3,4].map(n=>$('option',{value:n,...(n===2?{selected:''}:{})},`${n} players`)));
+  const diff=$('select',{},$('option',{value:'easy'},'Computer: Easy'),$('option',{value:'normal',selected:''},'Computer: Normal'),$('option',{value:'hard'},'Computer: Hard'));
+  const diffRow=$('div',{class:'row',style:'display:none'},diff);
+  pcount.addEventListener('change',()=>{diffRow.style.display=pcount.value==='1'?'':'none'});
+  app.append($('h1',{},'Family Dots & Boxes'),
+    $('div',{class:'row'},avatar(profiles[me.id],40),$('div',{style:'flex:1'},$('b',{},me.name),
+      $('small',{style:'color:var(--mute)'},$('a',{href:'#',on:{click:e=>{e.preventDefault();editMe()}}},'Edit profile'),' · ',
+        $('a',{href:'#',on:{click:e=>{e.preventDefault();me.id=null;ls('dab_profile','');current=null;ls('dab_cur','');render()}}},'Switch profile')))),
+    $('h2',{},'New game'),nameIn,$('div',{class:'row'},size,pcount),diffRow,$('div',{class:'row'},$('button',{on:{click:async()=>{
+      const solo=pcount.value==='1';
+      const id='g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+      await save(id,{name:nameIn.value.trim()||'Game',size:+size.value,maxPlayers:solo?2:+pcount.value,players:solo?[{id:me.id,name:me.name},{id:'cpu',name:'Computer 🤖',cpu:true}]:[{id:me.id,name:me.name}],computer:solo,difficulty:diff.value,started:solo,done:false,log:[],created:Date.now()});
+      open(id)}}},'Create')),
+    $('h2',{},'Resume your games'),
+    ...(mine.length?mine.map(g=>gameCard(g,g.started?'Resume':'Open')):[$('p',{class:'msg'},'No games in progress.')]),
+    $('h2',{},'Join a game (even if already running)'),
+    ...(openG.length?openG.map(g=>gameCard(g,'Join')):[$('p',{class:'msg'},'No other games right now.')]),
+    $('h2',{},'History'),
+    ...(hist.length?hist.map(g=>{const w=(g.winners||[]).map(i=>pn(g.players[i])).join(' & ');
+      return $('div',{class:'card'},$('div',{},$('b',{},g.name),$('small',{},`${g.players.map((p,i)=>pn(p)+' '+(g.scores?g.scores[i]:'')).join(' · ')} — ${new Date(g.finishedAt||g.created).toLocaleDateString()}`),$('small',{},`🏆 ${w||'—'}`)),
+        $('div',{class:'row',style:'margin:0'},$('button',{class:'ghost',on:{click:()=>{open(g.id);replayAt=0;render()}}},'Replay'),delBtn(g)))}):[$('p',{class:'msg'},'Finished games will show up here.')]));
+}
+async function delGame(id){
+  if(!confirm('Delete this game for everyone? This cannot be undone.'))return false;
+  try{
+    const r=await fetch('/api/games/'+id,{method:'DELETE'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+  }catch(e){
+    alert('Could not delete. Stop start.ps1 (Ctrl+C) and run the latest start.ps1 again, then retry.\n('+e.message+')');
+    return false;
+  }
+  if(current===id){current=null;replayAt=null;ls('dab_cur','')}
+  lastTxt='';await pull();render();return true;
+}
+const delBtn=g=>$('button',{class:'ghost',title:'Delete game',style:'color:var(--p0)',on:{click:()=>delGame(g.id)}},'🗑');
+function gameCard(g,label){
+  return $('div',{class:'card'},$('div',{},$('b',{},g.name),avStack(g),$('small',{},`${g.size}×${g.size} · ${g.players.length}/${maxP(g)} players: ${g.players.map(pn).join(', ')}${g.started?'':' · waiting'}`)),
+    $('div',{class:'row',style:'margin:0'},$('button',{on:{click:async()=>{
+      if(myIdx(g)<0){choosing=g.id;render();return}
+      open(g.id)}}},label),delBtn(g)))}
+
+const HEX=['#e5484d','#2d6cdf','#2f9e5b','#d9890b'];
+const shown=new Set();
+function confetti(){
+  const cv=document.createElement('canvas');cv.className='confetti';cv.width=innerWidth;cv.height=innerHeight;document.body.append(cv);
+  const x=cv.getContext('2d');if(!x){cv.remove();return}
+  const cols=['#f5b301','#e5484d','#2d6cdf','#2f9e5b','#ff7a18','#b44cf0'];
+  const P=Array.from({length:160},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,r:4+Math.random()*5,c:cols[Math.floor(Math.random()*cols.length)],a:Math.random()*6,va:(Math.random()-.5)*.3}));
+  const t0=performance.now();
+  (function f(t){x.clearRect(0,0,cv.width,cv.height);
+    P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.a+=p.va;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()});
+    if(t-t0<5000)requestAnimationFrame(f);else cv.remove()})(t0);
+}
+const maxP=g=>g.maxPlayers||4;
+function renderChoose(g){
+  const full=g.players.length>=maxP(g);
+  const joinNew=$('button',{on:{click:async()=>{
+    if(myIdx(g)<0){const np=[...g.players,{id:me.id,name:me.name}];await save(g.id,{players:np,started:g.started||np.length>=maxP(g)})}
+    open(g.id)}}},'Join');
+  if(full)joinNew.disabled=true;
+  app.append($('div',{class:'row'},$('button',{class:'ghost',on:{click:()=>{choosing=null;render()}}},'← Games'),$('b',{style:'flex:1'},g.name)),
+    $('p',{class:'msg'},`${g.players.length} player${g.players.length>1?'s':''} · ${g.started?'game in progress':'waiting to start'}`),
+    $('h2',{},'New player'),
+    $('div',{class:'card'},$('div',{},$('b',{},avatar(profiles[me.id],22),` Join as ${me.name}`),$('small',{},full?`This game is full (${maxP(g)} players)`:'You’ll take your turn after the others')),joinNew),
+    $('h2',{},'Just looking'),
+    $('div',{class:'card'},$('div',{},$('b',{},'Watch only')),$('button',{class:'ghost',on:{click:()=>open(g.id)}},'Watch')));
+}
+function tools(g,canRestart){
+  const row=$('div',{class:'row',style:'margin-top:16px'});
+  if(canRestart)row.append($('button',{class:'ghost',on:{click:async()=>{
+    if(!confirm('Restart from the beginning? All moves in this game will be erased (same players).'))return;
+    replayAt=null;await save(current,{log:[],done:false,finishedAt:undefined,scores:undefined,winners:undefined});}}},'↺ Restart game'));
+  row.append($('button',{class:'ghost',style:'color:var(--p0)',on:{click:()=>delGame(current)}},'✕ Exit & delete game'));
+  return row;
+}
+function renderGame(g){
+  const replay=replayAt!==null;
+  const s=simulate(g,replay?replayAt:null);
+  const n=s.n,C=60,P=24,W=n*C+P*2;
+  const mi=myIdx(g),myTurn=!replay&&g.started&&!s.done&&mi===s.turn;
+  const bar=$('div',{class:'row'},$('button',{class:'ghost',on:{click:()=>{current=null;replayAt=null;ls('dab_cur','');render()}}},'← Games'),$('b',{style:'flex:1'},g.name));
+  app.append(bar);
+  if(myIdx(g)<0&&!g.done)app.append($('div',{class:'row'},$('span',{class:'msg',style:'flex:1;padding:0'},'You’re watching.'),$('button',{on:{click:()=>{choosing=current;current=null;ls('dab_cur','');render()}}},'Join this game')));
+  if(!g.started){
+    app.append($('h2',{},`Waiting room — ${g.players.length} of ${maxP(g)} joined`),...g.players.map((p,i)=>$('div',{class:'card',style:`border-left:6px solid ${COLORS[i]}`},$('span',{},avatar(prof(p),30),' ',pn(p)+(p.id===me.id?' (you)':'')))),
+      $('p',{class:'msg'},`Other family members open this page, tap Join on this game, and the game starts automatically when all ${maxP(g)} players have joined (or the creator can start early with 2 or more).`));
+    if(g.players[0].id===me.id)app.append($('button',{disabled:g.players.length<2?'':null,on:{click:()=>save(current,{started:true})}},'Start game'));
+    if(g.players.length>=2)app.lastChild.removeAttribute('disabled');
+    app.append(tools(g,false));
+    return;
+  }
+  const best=Math.max(...s.scores);
+  const sc=$('div',{class:'scores'},...g.players.map((p,i)=>$('div',{class:'sc'+(!s.done&&i===s.turn?' on':'')+(s.done&&s.scores[i]===best?' win':''),style:`border-left:6px solid ${COLORS[i]};--glow:${HEX[i]}`},avatar(prof(p),22),' '+(s.done&&s.scores[i]===best?'👑 ':'')+pn(p)+(p.id===me.id?' (you)':''),$('b',{},s.scores[i]))));
+  if(g.computer&&g.started&&!s.done&&!replay&&g.players[s.turn].cpu&&mi>=0){const key=current+':'+(g.log||[]).length;if(cpuKey!==key){cpuKey=key;setTimeout(()=>cpuPlay(key),700)}}
+  let banner;
+  const lastP=s.last&&(g.log||[])[s.total-1]?+(g.log[s.total-1].split(':')[2]):null;
+  const lastTxt2=lastP!==null?`${pn(g.players[lastP])} drew the glowing line`:'No moves yet';
+  if(s.done){
+    const ws=s.scores.map((x,i)=>x===best?i:-1).filter(i=>i>=0),order=s.scores.map((x,i)=>i).sort((a,b)=>s.scores[b]-s.scores[a]);
+    const medals=['🥇','🥈','🥉','4️⃣'];
+    banner=$('div',{class:'trophy'},$('div',{class:'big'},ws.length>1?'🤝':'🏆'),ws.length===1?$('div',{style:'display:flex;justify-content:center;margin:8px 0'},avatar(prof(g.players[ws[0]]),64)):'',
+      $('h2',{},ws.length>1?`It’s a tie: ${ws.map(i=>pn(g.players[i])).join(' & ')}`:`${pn(g.players[ws[0]])} wins!`),
+      ...order.map((pi,k)=>$('div',{class:'rk'},`${medals[k]} ${pn(g.players[pi])} — ${s.scores[pi]} boxes`)));
+    if(!replay&&!shown.has(current)){shown.add(current);setTimeout(confetti,200)}
+  }else if(replay){
+    banner=$('div',{class:'banner',style:'background:var(--mute)'},`Replay: move ${s.total} of ${(g.log||[]).length}`,$('small',{},lastTxt2));
+  }else{
+    const cur=g.players[s.turn];
+    banner=$('div',{class:'banner'+(myTurn?' mine':''),style:`background:${COLORS[s.turn]};--glow:${HEX[s.turn]}`},
+      myTurn?'👉 Your turn!':cur.cpu?'🤖 Computer is thinking…':`⏳ ${pn(cur)}’s turn`,$('small',{},lastTxt2));
+  }
+  const svg=S('svg',{viewBox:`0 0 ${W} ${W}`});
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){const o=s.b[r*n+c];if(o>=0){const rc=S('rect',{x:P+c*C+3,y:P+r*C+3,width:C-6,height:C-6,rx:6,fill:COLORS[o],opacity:.35});svg.append(rc);
+    const tx=S('text',{x:P+c*C+C/2,y:P+r*C+C/2+6,'text-anchor':'middle','font-size':18,'font-weight':700,fill:COLORS[o]});tx.textContent=boxLabel(g.players[o]);svg.append(tx)}}
+  const lastKey=s.last?s.last.join(':'):'';
+  const edge=(t,idx,x1,y1,x2,y2,own)=>{
+    const drawn=own>=0;
+    if(drawn&&lastKey===t+':'+idx)svg.append(S('line',{class:'last',x1,y1,x2,y2,stroke:COLORS[own],'stroke-width':16,'stroke-linecap':'round'}));
+    svg.append(S('line',{x1,y1,x2,y2,stroke:drawn?COLORS[own]:'var(--line)','stroke-width':drawn?(lastKey===t+':'+idx?7:5):2,'stroke-linecap':'round','stroke-dasharray':drawn?'':'2 5'}));
+    if(!drawn&&myTurn){const hit=S('rect',{class:'hit',x:Math.min(x1,x2)-(t==='v'?12:0)+(t==='h'?8:0),y:Math.min(y1,y2)-(t==='h'?12:0)+(t==='v'?8:0),width:t==='h'?C-16:24,height:t==='v'?C-16:24,rx:6});
+      hit.style.setProperty('--hov',COLORS[mi]);hit.addEventListener('click',()=>play(g,t,idx));svg.append(hit)}};
+  for(let r=0;r<=n;r++)for(let c=0;c<n;c++)edge('h',r*n+c,P+c*C,P+r*C,P+(c+1)*C,P+r*C,s.h[r*n+c]);
+  for(let r=0;r<n;r++)for(let c=0;c<=n;c++)edge('v',r*(n+1)+c,P+c*C,P+r*C,P+c*C,P+(r+1)*C,s.v[r*(n+1)+c]);
+  for(let r=0;r<=n;r++)for(let c=0;c<=n;c++)svg.append(S('circle',{cx:P+c*C,cy:P+r*C,r:4.5,fill:'var(--ink)'}));
+  app.append(banner,sc,svg);
+  const total=(g.log||[]).length;
+  if(replay){
+    app.append($('div',{class:'row'},
+      $('button',{class:'ghost',on:{click:()=>{replayAt=Math.max(0,replayAt-1);render()}}},'◀'),
+      $('button',{class:'ghost',on:{click:()=>{replayAt=Math.min(total,replayAt+1);render()}}},'▶'),
+      $('button',{class:'ghost',on:{click:()=>{const t=setInterval(()=>{if(replayAt===null||replayAt>=total){clearInterval(t);return}replayAt++;render()},700)}}},'Auto-play'),
+      $('button',{class:'ghost',on:{click:()=>{replayAt=null;render()}}},'Exit replay')));
+  }else if(s.done||total>0){
+    app.append($('div',{class:'row'},$('button',{class:'ghost',on:{click:()=>{replayAt=0;render()}}},'Replay this game')));
+  }
+  if(!replay)app.append(tools(g,true));
+}
+
+// ---- server sync (polling) ----
+const vers={};let lastTxt='';
+async function pull(){
+  try{
+    const r=await fetch('/api/games',{cache:'no-store'});const t=await r.text();
+    if(t===lastTxt)return;lastTxt=t;
+    const o=JSON.parse(t),m={};
+    for(const[k,x]of Object.entries(o)){m[k]=x.data;vers[k]=x.v}
+    games=m;if(current&&!games[current])current=null;
+    if(!ready||pform)return;
+    const a=document.activeElement;
+    if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'))return;
+    render();
+  }catch(e){}
+}
+async function save(id,patch){
+  const g={...(games[id]||{}),...patch};
+  try{
+    await fetch('/api/games/'+id,{method:'PUT',headers:{'Content-Type':'application/json','X-Base-Version':String(vers[id]||0)},body:JSON.stringify(g)});
+  }catch(e){}
+  lastTxt='';await pull(); // on a version conflict this simply reloads the latest state
+}
+(async()=>{
+  me.id=ls('dab_profile')||null;
+  current=ls('dab_cur')||null;
+  await Promise.all([pull(),pullProfiles()]);
+  ready=true;render();
+  setInterval(pull,1500);setInterval(pullProfiles,5000);
+})();
+</script>
+</body>
+</html>
